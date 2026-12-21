@@ -1,46 +1,63 @@
 # Govee xLights Bridge
 
-Control four Govee H8066 outdoor spotlights independently from xLights over Wi-Fi. Keep the original Govee power supply, controller and cables. No physical pixel port is needed.
+Control all four Govee H8066 spotlights independently over Wi-Fi from a Windows PC running xLights. Keep the original Govee controller and wiring. No API key or physical pixel port is needed.
 
-**[Download the Windows ZIP](Govee-H8066-12ch.zip?raw=true)** · [One-page setup guide](GoveeBridge/Setup-Guide.pdf) · [Python source](GoveeBridge/spots.py)
+**[Download Fast for Windows](https://github.com/82gtstang/Govee-xLights-Bridge/raw/refs/heads/main/Govee-PC-Fast.zip)** · [Printable Fast guide](Fast/Fast-Setup.pdf) · [Fast source](Fast/fast.py)
 
-## First run
+**Already using the original bridge?** Close it, extract Fast into a separate folder and run **Start-Fast.cmd**. Confirm the H8066 address, press **B** and Enter. Keep your existing xLights controller, channel assignments and sequences. Only run one bridge at a time.
 
-1. Install [Python 3 for Windows](https://www.python.org/downloads/windows/) on the xLights PC. Tested with Python 3.11. No pip packages are required.
-2. Connect the PC and spotlights to the same local network. In Govee Home, open the spotlights’ settings and enable **LAN Control**.
-3. Extract the ZIP. Keep the launcher and Python file together. Run **Start-12.cmd** and check the discovered H8066 address. If prompted, enter the controller’s local IPv4 address from your router.
-4. Press **T** and Enter. Four colors should rotate across the lights at 40% brightness, then switch off. This replaces the current scene.
-5. Press **B** and Enter to listen for xLights. Leave the window open during playback.
+## Choose a speed
 
-## xLights setup
+| Key | Target updates per second | When to use it |
+| --- | ---: | --- |
+| **B** | 10 | Start here. Sends individual spotlight commands 15 ms apart. |
+| **S** | 5 | Try this if colors skip. Commands are spaced 45 ms apart. |
+| **P** | 20 | Experimental. Packs changed spots into one command list. Return to B if colors freeze or only one spot responds. |
 
-Add an Ethernet controller on the same PC. Use the loopback address below for xLights. The bridge handles the separate Wi-Fi connection to the lights.
+These are software limits. Fast has passed simulated network tests. Actual H8066 playback rates and packed-command support still need hardware testing. The original bridge ran on one H8066 installation at a software limit of 2.5 updates per second. Other models are unverified.
+
+## First-time setup
+
+1. Install [Python for Windows](https://www.python.org/downloads/windows/) with the Python launcher. Python 3.11 is a known working choice for the original bridge. No extra packages are needed.
+2. Put the PC and spotlights on the same local network. In Govee Home, open the H8066 settings and enable **LAN Control**.
+3. Extract the Fast ZIP. Keep **Start-Fast.cmd** beside **fast.py**. Double-click the launcher. If discovery fails or finds multiple sets, enter the intended Govee controller’s private IPv4 address from your router.
+4. Select **B** and press Enter. Leave the window open. To switch speeds, stop the bridge with Ctrl+C and relaunch.
+
+## Configure xLights on the same PC
+
+Add one Ethernet controller for Govee. The bridge listens on the PC’s loopback address and sends the translated commands to the spotlights.
 
 | Setting | Value |
 | --- | --- |
-| Protocol and destination | DDP to `127.0.0.1` on the default UDP port 4048 |
+| Protocol and IP | DDP to `127.0.0.1` on default UDP port 4048 |
 | Active / Auto Size | On / Off |
-| Channel count | 12 |
+| Channels | 12 for independent colors |
 | Layout | Single Line, 1 string, 4 RGB nodes, 1 light per node |
-| Controller assignment | New Govee controller, virtual port 1 |
+| Assignment | Govee controller, virtual port 1 |
 
-Each consecutive RGB triplet drives one spotlight. Channels 1–3, 4–6, 7–9 and 10–12 are relative to this controller. For group color only, use 3 channels and 1 RGB node instead.
+Each spotlight gets three consecutive RGB channels relative to the controller. Spots 1 through 4 use 1–3, 4–6, 7–9 and 10–12 respectively. For one shared color use 3 channels and one RGB node. Fast accepts one complete 3-byte or 12-byte DDP payload per update.
 
-Save, render and enable **Output to Lights**. Try a slow chase. The bridge sends up to 2.5 color updates per second and sets brightness to 100% when starting active playback. It expects one 3-byte or 12-byte DDP payload per update.
+Save, render and enable **Output to Lights**. Run a chase that moves one spot every half-second. Confirm all four positions before increasing the speed. Fast uses xLights for testing. The **T** key belongs to the original launcher only.
 
-## Running a show
+## Playback and troubleshooting
 
-Start the bridge with **B** before each show. Finish with two seconds of black before stopping output, then press Ctrl+C to exit. If data stops unexpectedly the last color can remain on.
+The bridge sets brightness to 100% when waking the lights. Initial wake takes about 360 ms. In 12-channel mode, short black gaps send zero RGB and keep the controller awake. Sustained black sends power off after about 550 ms. End with **two seconds of black** before stopping output. The lights may hold their last color if data stops abruptly.
 
-| Symptom | Check |
+The console reports four-second intervals. The update rate counts outgoing software updates, not device acknowledgments. Static scenes produce fewer updates because the bridge skips unchanged colors.
+
+| Symptom | What to check |
 | --- | --- |
-| No H8066 found | Verify LAN Control and the local network. Try the manual IP prompt. |
-| DDP packets stay at zero | Check the controller is active, Output to Lights is enabled, and xLights targets 127.0.0.1 on this PC. |
-| All spots match during a chase | Check the console reports 12 channels. Verify the model has four nodes. |
-| Port in use | Close any duplicate bridge or other listener using UDP 4002 or 4048. |
+| No H8066 discovered | Check LAN Control and Wi-Fi isolation. Try the manual IP prompt. |
+| DDP frames stay at zero | Confirm Active, Output to Lights and `127.0.0.1` on the same PC. |
+| Rejected packets | Check for exactly 3 or 12 channels on the DDP controller. |
+| All lights match | Check for 4 RGB nodes, 12 channels and an effect that varies by node. |
+| Colors skip or freeze | Try B or S. If needed, restore the original bridge below. |
+| Port in use | Close any duplicate bridge or other listener on UDP 4002 or 4048. |
 
-## Compatibility and feedback
+## Original version and rollback
 
-Independent community project tested on one H8066 installation. Other models and firmware are unverified. Segment control uses the experimental [Govee LAN segment format](https://github.com/alexluckett/govee2mqtt-segment-control/blob/main/docs/SEGMENT_CONTROL.md). No Govee API key is required.
+[Download original ZIP](https://github.com/82gtstang/Govee-xLights-Bridge/raw/refs/heads/main/Govee-H8066-12ch.zip) · [Original guide](GoveeBridge/Setup-Guide.pdf) · [Original source](GoveeBridge/spots.py)
 
-When reporting an issue, include the model, firmware, xLights version and packet counts. Remove personal information and network addresses from screenshots.
+Close Fast. Run **Start-12.cmd** from the original folder. Choose **T** for a four-color test at 40% brightness followed by power off, or **B** for normal playback.
+
+This independent project uses the experimental [Govee LAN segment format](https://github.com/alexluckett/govee2mqtt-segment-control/blob/main/docs/SEGMENT_CONTROL.md). When reporting problems, include the model, firmware, speed mode, xLights version and console counts. Remove personal information and addresses from screenshots.
